@@ -171,7 +171,7 @@ export default function Footer() {
               alt="Able Travels Logo"
               width={96}
               height={96}
-              className="h-20 w-20 sm:h-24 sm:w-24"
+              className="h-20 w-20 sm:h-24 sm:w-24 bg-white"
             />
             <p
               data-brand-text

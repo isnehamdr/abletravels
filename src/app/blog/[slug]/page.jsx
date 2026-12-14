@@ -36,8 +36,8 @@ export default async function PostPage({ params }) {
           </nav>
           <p className="text-sm text-[#e58c0c] sm:text-base">{post.date} <span className="mx-1 text-gray-300">|</span> {post.read}</p>
           <h1 className="mt-3 text-[clamp(2rem,5.5vw,3.75rem)] leading-[1.08] text-black">{post.title}</h1>
-          <div className="relative mt-8 aspect-[16/9] w-full overflow-hidden bg-gray-100">
-            <Image src={post.image} alt={post.title} fill priority sizes="(min-width:768px) 768px, 100vw" className="object-cover" />
+          <div className="relative mt-8 aspect-[16/9] w-full overflow-hidden bg-gray-100 rounded-3xl">
+            <Image src={post.image} alt={post.title} fill priority sizes="(min-width:768px) 768px, 100vw" className="object-cover " />
           </div>
           <Reveal className="mt-8 space-y-5 font-serif text-base leading-[1.85] text-gray-600 sm:text-lg">
             {post.body.map((para, i) => (
@@ -47,7 +47,7 @@ export default async function PostPage({ params }) {
         </div>
 
         <div className="border-t border-gray-200">
-          <div className="mx-auto max-w-3xl px-5 py-10 sm:px-8">
+          <div className="mx-auto max-w-5xl px-5 py-10 sm:px-8">
             <h2 className="text-2xl text-black">Keep reading</h2>
             <ul className="mt-4 divide-y divide-gray-200">
               {others.map((o) => (

@@ -13,7 +13,11 @@ export default function TourGrid() {
     <section className="marcellus-regular w-full bg-white">
       <div className="mx-auto max-w-[1400px] px-5 pb-16 sm:px-8 sm:pb-24 lg:px-12 xl:px-16">
         {/* Filter tabs: scroll sideways on small phones */}
-        <div role="group" aria-label="Filter tours" className="-mx-5 mb-8 flex gap-3 overflow-x-auto px-5 pb-2 sm:mx-0 sm:mb-12 sm:flex-wrap sm:overflow-visible sm:px-0">
+       <div
+  role="group"
+  aria-label="Filter tours"
+  className="-mx-5 mb-8 flex gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:mb-12 sm:flex-wrap sm:overflow-visible sm:px-0"
+>
           {tourCategories.map((c) => (
             <button
               key={c}
