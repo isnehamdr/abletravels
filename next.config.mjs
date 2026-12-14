@@ -6,12 +6,19 @@ const nextConfig = {
   },
   turbopack: {
     rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
+      '*.css': {
+        loaders: ['@tailwindcss/turbopack'],
+        as: '*.css',
       },
     },
   },
-};
 
-export default nextConfig;
+  // 👇 Add these to produce an `out/` folder for static hosting
+  output: 'export',
+  images: {
+    unoptimized: true, // next/image can't optimize on a static host
+  },
+  trailingSlash: true, // optional: helps with some hosts (Nginx, S3, GitHub Pages)
+}
+
+export default nextConfig

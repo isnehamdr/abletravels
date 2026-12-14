@@ -1,0 +1,246 @@
+'use client'
+
+import React, { useRef, useState, useEffect, useLayoutEffect } from 'react'
+import Image from 'next/image'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+
+// Register once, client-side only
+if (typeof window !== 'undefined') {
+  gsap.registerPlugin(ScrollTrigger)
+}
+
+const places = [
+  { title: 'Phewa Lake', location: 'Pokhara', image: '/images/img15.jpg' },
+  { title: 'Boudhanath Stupa', location: 'Kathmandu', image: '/images/img12.jpg' },
+  { title: 'Annapurna Base Camp', location: 'Kaski', image: '/images/img13.jpg' },
+  { title: 'Lumbini', location: 'Rupandehi', image: '/images/img14.jpg' },
+  { title: 'Rara Lake', location: 'Mugu', image: '/images/img11.jpg' },
+]
+
+// left edge lines up with the other sections; the right side bleeds to the screen edge
+const leftPad = 'pl-5 sm:pl-8 lg:pl-[max(3rem,calc((100vw-1400px)/2+3rem))]'
+const leftScrollPad = 'scroll-pl-5 sm:scroll-pl-8 lg:scroll-pl-[max(3rem,calc((100vw-1400px)/2+3rem))]'
+
+const ArrowIcon = ({ dir }) => (
+  <svg
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="white"
+    strokeWidth="1.6"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={`h-4 w-4 ${dir === 'left' ? 'rotate-180' : ''}`}
+  >
+    <path d="M2 8h11M9 4l4 4-4 4" />
+  </svg>
+)
+
+// Splits text into words, each wrapped in a mask so it can slide up from below
+const MaskedWords = ({ text }) => {
+  const words = text.split(' ')
+  return words.map((word, i) => (
+    <React.Fragment key={i}>
+      <span className="inline-block overflow-hidden pb-[0.15em] -mb-[0.15em] align-bottom">
+        <span data-word className="inline-block will-change-transform">
+          {word}
+        </span>
+      </span>
+      {i < words.length - 1 && ' '}
+    </React.Fragment>
+  ))
+}
+
+export default function Gallery() {
+  const sectionRef = useRef(null)
+  const scroller = useRef(null)
+  const [atStart, setAtStart] = useState(true)
+  const [atEnd, setAtEnd] = useState(false)
+  const [progress, setProgress] = useState(0)
+
+  const update = () => {
+    const el = scroller.current
+    if (!el) return
+    const max = el.scrollWidth - el.clientWidth
+    setAtStart(el.scrollLeft <= 4)
+    setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 4)
+    setProgress(max <= 0 ? 1 : Math.min(Math.max(el.scrollLeft / max, 0), 1))
+  }
+
+  useEffect(() => {
+    update()
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [])
+
+  /* ---------- Scroll-in entrance (plays once, never reverses) ---------- */
+  useLayoutEffect(() => {
+    if (!sectionRef.current) return
+    const mm = gsap.matchMedia(sectionRef)
+
+    // Skipped entirely when the visitor prefers reduced motion
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const scrollerEl = scroller.current
+
+      const tl = gsap
+        .timeline({
+          paused: true,
+          defaults: { ease: 'power4.out' },
+          // Snap is switched off while cards move, then handed back to the CSS classes
+          onStart: () => {
+            if (scrollerEl) scrollerEl.style.scrollSnapType = 'none'
+          },
+          onComplete: () => {
+            if (scrollerEl) scrollerEl.style.scrollSnapType = ''
+            update()
+          },
+        })
+        .from('[data-word]', { yPercent: 110, duration: 1, stagger: 0.08 })
+        .from('[data-arrows]', { y: 20, opacity: 0, duration: 0.7 }, '-=0.6')
+        // Vertical movement only, so the slider's scroll width never changes mid-animation
+        .from('[data-card]', { y: 60, opacity: 0, duration: 1, stagger: 0.12 }, 0.3)
+        .fromTo(
+          '[data-img-mask]',
+          { clipPath: 'inset(0% 0% 100% 0%)' },
+          { clipPath: 'inset(0% 0% 0% 0%)', duration: 1, stagger: 0.12, ease: 'power3.inOut' },
+          0.3
+        )
+        .fromTo(
+          '[data-img]',
+          { scale: 1.3 },
+          { scale: 1, duration: 1.4, stagger: 0.12, ease: 'power2.out', force3D: true },
+          0.3
+        )
+        .from('[data-caption]', { y: 20, opacity: 0, duration: 0.7, stagger: 0.12 }, 0.9)
+        .from(
+          '[data-progress]',
+          { scaleX: 0, transformOrigin: 'left center', duration: 1, ease: 'power3.inOut' },
+          0.6
+        )
+
+      const st = ScrollTrigger.create({
+        trigger: sectionRef.current,
+        start: 'top 75%',
+        once: true,
+        onEnter: () => tl.play(),
+      })
+
+      return () => {
+        st.kill()
+        tl.kill()
+      }
+    })
+
+    return () => mm.revert()
+  }, [])
+
+  const scrollByCard = (direction) => {
+    const el = scroller.current
+    if (!el || !el.firstElementChild) return
+    const card = el.firstElementChild
+    const gap = parseFloat(getComputedStyle(el).columnGap) || 0
+    el.scrollBy({ left: direction * (card.offsetWidth + gap), behavior: 'smooth' })
+  }
+
+  return (
+    <section
+      ref={sectionRef}
+      className="marcellus-regular w-full overflow-hidden bg-[#04653b] py-12 text-white sm:py-16 lg:py-24 2xl:py-28"
+    >
+      {/* Header */}
+      <div
+        className={`flex items-end justify-between gap-4 pr-5 sm:pr-8 lg:pr-[max(3rem,calc((100vw-1400px)/2+3rem))] ${leftPad}`}
+      >
+        <h2 className="marcellus-regular text-[clamp(1.75rem,3.4vw,3.25rem)] leading-tight">
+          <MaskedWords text="Peace in The Beauty of" />
+          <br className="hidden sm:block" /> <MaskedWords text="Nepal" />
+        </h2>
+
+        {/* Wrapper is animated by GSAP so it can't fight the buttons' own opacity classes */}
+        <div data-arrows className="flex shrink-0 gap-3 pb-1">
+          <button
+            onClick={() => scrollByCard(-1)}
+            disabled={atStart}
+            aria-label="Previous"
+            className={`flex h-9 w-9 items-center justify-center transition-colors sm:h-10 sm:w-10 ${
+              atStart
+                ? 'cursor-default bg-white/15 opacity-60'
+                : 'cursor-pointer bg-[#e58c0c] hover:bg-[#c97b0a]'
+            }`}
+          >
+            <ArrowIcon dir="left" />
+          </button>
+          <button
+            onClick={() => scrollByCard(1)}
+            disabled={atEnd}
+            aria-label="Next"
+            className={`flex h-9 w-9 items-center justify-center transition-colors sm:h-10 sm:w-10 ${
+              atEnd
+                ? 'cursor-default bg-white/15 opacity-60'
+                : 'cursor-pointer bg-[#e58c0c] hover:bg-[#c97b0a]'
+            }`}
+          >
+            <ArrowIcon dir="right" />
+          </button>
+        </div>
+      </div>
+
+      {/* Slider */}
+      <div
+        ref={scroller}
+        onScroll={update}
+        tabIndex={0}
+        aria-label="Nepal destinations gallery"
+        className={`mt-8 flex snap-x snap-mandatory items-start gap-4 overflow-x-auto pb-2 pr-5 outline-none focus-visible:ring-2 focus-visible:ring-white/60 sm:gap-6 lg:mt-10 lg:gap-8 xl:gap-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${leftPad} ${leftScrollPad}`}
+      >
+        {places.map((place, i) => (
+          <article
+            key={place.title}
+            data-card
+            className="group w-[78%] shrink-0 snap-start sm:w-[46%] md:w-[38%] lg:w-[32%] xl:w-[30%] 2xl:w-[26%]"
+          >
+            {/* GSAP: mask (clip-path reveal) > data-img (scale) > Image (Tailwind hover zoom) */}
+            <div data-img-mask className="overflow-hidden">
+              <div data-img className="relative will-change-transform">
+                <div
+                  className={`relative w-full ${
+                    i % 2 === 0
+                      ? 'h-[260px] sm:h-[300px] lg:h-[380px] xl:h-[430px] 2xl:h-[500px]'
+                      : 'h-[200px] sm:h-[230px] lg:h-[290px] xl:h-[330px] 2xl:h-[390px]'
+                  }`}
+                >
+                  <Image
+                    src={place.image}
+                    alt={place.title}
+                    fill
+                    sizes="(max-width: 640px) 78vw, (max-width: 768px) 46vw, (max-width: 1024px) 38vw, 32vw"
+                    priority={i < 2}
+                    onLoad={() => ScrollTrigger.refresh()}
+                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-110"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div data-caption className="mt-3 flex items-start justify-between gap-3">
+              <h3 className="font-serif text-base font-bold sm:text-lg lg:text-xl">{place.title}</h3>
+              <p className="max-w-[48%] text-right font-serif text-xs leading-snug text-gray-300 sm:text-sm">
+                {place.location}
+              </p>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      {/* Scroll progress */}
+      <div className={`mt-6 pr-5 sm:pr-8 lg:mt-8 lg:pr-[max(3rem,calc((100vw-1400px)/2+3rem))] ${leftPad}`}>
+        <div data-progress className="h-[2px] w-full bg-white/20 sm:max-w-xs lg:max-w-sm">
+          <div
+            className="h-full bg-[#e58c0c] transition-[width] duration-150"
+            style={{ width: `${12 + progress * 88}%` }}
+          />
+        </div>
+      </div>
+    </section>
+  )
+}
